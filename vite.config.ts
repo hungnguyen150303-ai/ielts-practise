@@ -1,10 +1,11 @@
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type ViteDevServer } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
 import { sites } from "./scripts/vite/sites-vite-plugin";
 import { connectorPreview } from "./scripts/vite/connector-preview-plugin.mjs";
+import { createChatGPTBridge } from "./scripts/chatgpt-assessor.mjs";
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   "00000000-0000-4000-8000-000000000000";
@@ -32,6 +33,7 @@ const localBindingConfig = {
 
 export default defineConfig(async ({ command }) => {
   configureToolEnvironment(process.cwd());
+  const assessor = command === "serve" ? await createChatGPTBridge() : null;
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
@@ -49,6 +51,7 @@ export default defineConfig(async ({ command }) => {
         : {}),
     },
     plugins: [
+      {name:"local-chatgpt-assessor",configureServer(server:ViteDevServer){server.httpServer?.once("close",()=>assessor?.close());}},
       vinext(),
       sites({ mockAuth: !managedLinux }),
       connectorPreview(),
@@ -57,6 +60,7 @@ export default defineConfig(async ({ command }) => {
         inspectorPort: false,
         config: {
           ...localBindingConfig,
+          ...(assessor ? {vars: assessor.vars} : {}),
           ...(command === "serve"
             ? {
                 r2_buckets: [{binding: "BUCKET", bucket_name: "site-creator-r2"}],
