@@ -1,0 +1,25 @@
+// Optional live API smoke test. Calls OpenAI; may incur API charges.
+// Uses only synthetic/sample content, and only against a local preview.
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {writeFile} from 'node:fs/promises';
+const base='http://127.0.0.1:5173';
+const login=await fetch(base+'/signin-with-chatgpt?return_to=/',{redirect:'manual'});const cookie=login.headers.get('set-cookie').split(';')[0];
+const headers={Cookie:cookie,'Content-Type':'application/json',Origin:base};
+async function call(path,method='GET',body){const r=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined});const data=await r.json();assert.equal(r.status,200,JSON.stringify(data));return data;}
+assert.equal((await call('/api/grade?action=config')).configured,true);
+const id=randomUUID();
+const essay='The chart compares the proportion of commuters travelling by car, bus, bicycle and on foot in Bellford in 2000 and 2020. Overall, cars remained the most common means of transport, despite a substantial decline in their share. Meanwhile, both buses and bicycles became more popular, while walking accounted for the same proportion in both years. In 2000, cars represented 55% of commuters, which was more than twice the figure for buses, at 25%. Cycling and walking were equally common, with each accounting for 10%. By 2020, the share of car users had fallen by 15 percentage points to 40%. In contrast, the proportion travelling by bus rose to 30%, narrowing the gap between these two modes of transport. Cycling experienced the greatest relative increase: its share doubled from 10% to 20%. The figure for walking remained unchanged at 10%. Taken together, the three alternatives to the car accounted for 60% of commuters in 2020, compared with 45% at the beginning of the period.';
+const draft={id,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),answers:{reading:{},listening:{}},essays:[essay,''],recordings:{},completed:['writing'],deadlines:{},flags:[],notes:'Synthetic live smoke test; not a learner submission.',highlights:[],mock:false};
+const wav=new Uint8Array(32044);const v=new DataView(wav.buffer);for(const[i,s]of [[0,'RIFF'],[8,'WAVE'],[12,'fmt '],[36,'data']])for(let j=0;j<s.length;j++)wav[i+j]=s.charCodeAt(j);v.setUint32(4,wav.length-8,true);v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);v.setUint32(40,32000,true);
+const upload=await fetch(base+`/api/practice?action=recording&id=${id}&q=s1`,{method:'POST',headers:{Cookie:cookie,Origin:base,'Content-Type':'audio/wav'},body:wav});assert.equal(upload.status,200);draft.recordings={s1:{duration:1,mime:'audio/wav',saved:true}};
+await call('/api/practice?action=submit','POST',draft);
+const derived=await fetch(base+`/api/grade?action=audio&id=${id}&q=s1`,{method:'POST',headers:{Cookie:cookie,Origin:base,'Content-Type':'audio/wav'},body:wav});assert.equal(derived.status,200,await derived.text());
+const cross=await fetch(base+'/api/grade',{method:'POST',headers:{...headers,Origin:'https://untrusted.invalid'},body:JSON.stringify({id})});assert.equal(cross.status,403);
+const first=call('/api/grade','POST',{id});const duplicate=call('/api/grade','POST',{id});const results=await Promise.all([first,duplicate]);let report=results.find(r=>r.units.some(j=>j.status==='done'))||results[0];
+const writing=report.units.find(j=>j.unit==='w1');if(writing?.status==='error'){console.log(JSON.stringify({ok:false,stage:'writing',message:writing.error,submission:id}));process.exit(2);}
+assert.equal(writing.attempts,1,'Concurrent duplicate must not call provider twice');assert.equal(writing.status,'done');assert.equal(writing.result.assessable,true);assert.equal(report.bands.writing,null,'A single task must not create a full Writing band');assert.equal(report.bands.overall,null);
+report=await call('/api/grade','POST',{id});const audio=report.units.find(j=>j.unit==='s1');if(audio?.status==='error'){console.log(JSON.stringify({ok:false,stage:'audio',message:audio.error,submission:id}));process.exit(2);}assert.equal(audio.status,'done');assert.equal(audio.result.assessable,false,'Silence must not be assigned a usable Speaking grade');assert.equal(report.bands.speaking,null);
+report=await call('/api/grade','POST',{id});if(report.status==='needs_retry'){console.log(JSON.stringify({ok:false,stage:'summary',message:report.message,submission:id}));process.exit(2);}assert.equal(report.status,'complete');assert.equal(report.bands.overall,null);
+const saved=await call('/api/practice?action=submission&id='+id);assert.ok(saved.feedback.includes('Writing Task 1'));assert.ok(saved.feedback.includes('Speaking'));assert.ok(!JSON.stringify(saved).includes('sk-proj-'));
+await writeFile('.sites-runtime/live-grading-check.json',JSON.stringify({id,report},null,2));console.log(JSON.stringify({ok:true,submission:id,checks:'real Writing grading, actual silent audio, no fabricated band, duplicate lease, CSRF, partial-band gating, stored report'}));
