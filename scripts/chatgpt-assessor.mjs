@@ -7,6 +7,7 @@ import {randomBytes,timingSafeEqual} from 'node:crypto';
 import {access,mkdir} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import {sttAvailable,transcribeLocally} from './local-stt.mjs';
 
 function codexBinary(){return process.env.IELTS_CODEX_BINARY || (process.platform==='win32'?path.join(process.env.LOCALAPPDATA||'', 'Programs/OpenAI/Codex/bin/codex.exe'):'codex');}
 export async function assessWithChatGPT({instructions,prompt,schema}, {binary=codexBinary(),timeout=150000}={}){
@@ -48,17 +49,18 @@ export async function assessWithChatGPT({instructions,prompt,schema}, {binary=co
 }
 
 export async function createChatGPTBridge(){
- const binary=codexBinary();if(process.platform==='win32'){try{await access(binary);}catch{return null;}}
+ const binary=codexBinary();let codexReady=true;if(process.platform==='win32'){try{await access(binary);}catch{codexReady=false;}}
+ const speechReady=await sttAvailable();
  const token=randomBytes(32).toString('hex');let busy=false;
  const server=createServer(async(req,res)=>{
   res.setHeader('Cache-Control','no-store');res.setHeader('Content-Type','application/json');
   const respond=(code,data)=>{res.writeHead(code);res.end(JSON.stringify(data));};
   const supplied=Buffer.from(req.headers.authorization||'');const expected=Buffer.from('Bearer '+token);
-  if(req.method!=='POST'||req.url!=='/assess'||req.headers.origin||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)){respond(403,{error:'Forbidden'});return;}
+  if(req.method!=='POST'||!['/assess','/transcribe'].includes(req.url)||req.headers.origin||supplied.length!==expected.length||!timingSafeEqual(supplied,expected)){respond(403,{error:'Forbidden'});return;}
   if(busy){respond(409,{error:'ChatGPT đang chấm một bài khác trên máy này. Thử lại khi bài đó hoàn tất.'});return;}
   busy=true;
-  try{let length=0;const chunks=[];for await(const chunk of req){length+=chunk.length;if(length>400000)throw new Error('Bài quá lớn để gửi chấm.');chunks.push(chunk);}const body=JSON.parse(Buffer.concat(chunks).toString('utf8'));if(typeof body.instructions!=='string'||typeof body.prompt!=='string'||!body.schema||body.instructions.length>20000)throw new Error('Nội dung chấm không hợp lệ.');respond(200,await assessWithChatGPT(body,{binary}));}catch(e){respond(400,{error:e instanceof SyntaxError?'Nội dung chấm không hợp lệ.':e.message||'Chưa kết nối được ChatGPT.'});}finally{busy=false;}
+  try{let length=0;const chunks=[];for await(const chunk of req){length+=chunk.length;if(length>(req.url==='/transcribe'?6500000:400000))throw new Error('Bài quá lớn để xử lý.');chunks.push(chunk);}const bytes=Buffer.concat(chunks);if(req.url==='/transcribe'){respond(200,await transcribeLocally(bytes));return;}const body=JSON.parse(bytes.toString('utf8'));if(typeof body.instructions!=='string'||typeof body.prompt!=='string'||!body.schema||body.instructions.length>20000)throw new Error('Nội dung chấm không hợp lệ.');respond(200,await assessWithChatGPT(body,{binary}));}catch(e){respond(400,{error:e instanceof SyntaxError?'Nội dung chấm không hợp lệ.':e.message||'Chưa kết nối được ChatGPT.'});}finally{busy=false;}
  });
  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});server.unref();
- return {vars:{IELTS_CHATGPT_BRIDGE_URL:`http://127.0.0.1:${server.address().port}/assess`,IELTS_CHATGPT_BRIDGE_TOKEN:token},close:()=>server.close()};
+ return {vars:{IELTS_CHATGPT_BRIDGE_URL:`http://127.0.0.1:${server.address().port}/assess`,IELTS_CHATGPT_BRIDGE_TOKEN:token,IELTS_CHATGPT_AVAILABLE:codexReady?'1':'0',IELTS_STT_AVAILABLE:speechReady?'1':'0'},close:()=>server.close()};
 }

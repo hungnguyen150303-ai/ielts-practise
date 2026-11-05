@@ -54,3 +54,9 @@ yarn-error.log*
 
 # OS metadata
 .DS_Store
+
+# Local Python/STT runtime and downloaded weights
+__pycache__/
+*.py[cod]
+/.venv/
+/models/

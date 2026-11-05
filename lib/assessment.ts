@@ -3,7 +3,7 @@ export const criterionSchema=z.object({band:z.number().min(0).max(9).multipleOf(
 export const assessmentSchema=z.object({assessable:z.boolean(),summary:z.string().max(4000),criteria:z.object({first:criterionSchema,lexical:criterionSchema,grammar:criterionSchema,fourth:criterionSchema}).strict(),errors:z.array(z.object({quote:z.string().max(1200),correction:z.string().max(1600),explanation:z.string().max(2000),timestamp:z.string().max(80).nullable()}).strict()).max(15),improvements:z.array(z.string().max(2000)).max(8),sampleAnswer:z.string().max(7000),transcript:z.string().max(12000).nullable()}).strict();
 export type Assessment=z.infer<typeof assessmentSchema>;
 export type UnitId='w1'|'w2'|'speaking'|`s${number}`;
-export type GradeJob={unit:UnitId;status:'running'|'done'|'error';startedAt:string;finishedAt?:string;result?:Assessment;error?:string;attempts:number;model:string};
+export type GradeJob={unit:UnitId;status:'running'|'done'|'error';startedAt:string;finishedAt?:string;result?:Assessment;error?:string;attempts:number;model:string;evidence?:'text'|'audio'|'stt'};
 export type GradeReport={status:'complete'|'processing'|'waiting_setup'|'needs_retry'|'waiting_audio'|'waiting_chat'|'no_work';message:string;units:GradeJob[];missingAudio:string[];nextUnit:UnitId|null;bands:{listening:number|null;reading:number|null;writing:number|null;speaking:number|null;overall:number|null};feedback:string;configured:boolean;provider:'chatgpt'|'api';};
 export function half(n:number){return Math.round((n+Number.EPSILON)*2)/2;}
 export function assessmentMean(a?:Assessment){if(!a?.assessable)return null;const bands=Object.values(a.criteria).map(c=>c.band);return bands.every((x):x is number=>typeof x==='number')?bands.reduce((s,n)=>s+n,0)/4:null;}

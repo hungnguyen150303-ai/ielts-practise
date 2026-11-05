@@ -7,8 +7,9 @@ Local IELTS Academic practice with Listening, Reading, Writing and Speaking. Cli
 1. Install Node.js 22.13 or newer (includes npm).
 2. Run `npm install` in the project directory.
 3. Install Codex and sign in with your ChatGPT account. The default mode does not require an API key. Optional settings can go in ignored `.env.local`.
-4. Double-click `Start-IELTS.cmd`, or run `npm run dev`.
-5. Open [IELTS Studio on this computer](http://127.0.0.1:5173). Keep the local server running while practising and grading.
+4. Prepare local `small.en` once using the STT setup below (already installed on the current machine).
+5. Double-click `Start-IELTS.cmd`, or run `npm run dev`.
+6. Open [IELTS Studio on this computer](http://127.0.0.1:5173). Keep the local server running while practising and grading.
 
 The app binds to loopback. It uses a development-only local sign-in provided by the starter; no external account is required to store local practice data. The hosted Site is a launch/instructions page only. Production APIs reject practice-data access and cannot run AI grading.
 
@@ -24,7 +25,9 @@ This repository contains application code, original practice prompts, synthetic 
 
 Writing assessment uses the existing local Codex ChatGPT sign-in. This application never reads authentication files, copies session tokens, or sends an API key in this mode. Essays are sent to OpenAI for assessment and use the account's Codex limits. Each assessment uses an ephemeral, read-only inference session with shell, apps, MCP servers, hooks and other tools disabled. The local bridge listens on a random loopback port and requires a fresh in-memory token; it is absent from production builds. Reports are stored locally. No practice content is uploaded to the hosted Site or GitHub by the app.
 
-Speaking recordings stay local until you choose to attach them in a chat. The installed Codex model catalog advertises text/image input; a direct audio probe could not hear its input. Therefore the app does not send recordings to that text-only connection or generate pronunciation scores from transcripts. It also cannot inject attachments into this existing conversation.
+Speaking recordings are transcribed locally with faster-whisper `small.en` (CPU INT8, four threads). Original audio and cached transcripts stay in local storage. Only the transcript, question and Part are sent to Codex for language feedback. The app preserves the original ASR text instead of letting the assessor rewrite it. Recognizers can omit or correct words; uncertain ASR output must not be presented as a confirmed learner mistake.
+
+Transcript-only assessment cannot establish full Fluency & Coherence or Pronunciation bands. The server forces those criteria to null, including the Speaking summary, and withholds full Speaking/Overall until supported audio evidence is available. Lexical/grammar estimates, content comments, corrections and suggestions remain available. It does not pretend Codex listened to a waveform.
 
 ## Practice and grading
 
@@ -33,12 +36,26 @@ Speaking recordings stay local until you choose to attach them in a chat. The in
 - Default Listening uses browser speech synthesis and is shorter than an official IELTS recording. In practice mode, a matching local audio file can replace each Part. Mock mode links the four Parts and ends with two minutes of checking.
 - Speaking has separate record/playback controls per question. Part 2 provides 60 seconds of preparation and stops after 120 seconds; other answers have a 180-second cap.
 - Submission saves all originals locally and automatically assesses Writing via the signed-in ChatGPT account.
-- Speaking: **Tải gói Speaking** exports individual mono 16 kHz WAV files named by Part/question, the prompts, grading instructions and a feedback JSON schema. Attach the ZIP in a chat that can actually process audio; if ZIP/audio cannot be opened there, extract and attach the WAV files with the instructions. **Sao chép yêu cầu** copies the grading prompt; **Mở ChatGPT** opens ChatGPT without uploading anything.
-- Ask for a feedback JSON file, then use **Nhập báo cáo JSON**. The app validates attempt ID, question IDs, duplicate questions, all fields and band ranges before accepting results. Imports are labelled as chat assessments supplied by the learner, rather than authenticated official results. Completed assessments are preserved on duplicate import.
+- Speaking starts with **Prepare**: play the speaker sample, record a 5–15-second microphone sample, stop to automatically see a small.en transcript, then confirm that the sound and recognition are acceptable. The OK button opens the question list only after both checks. Preparation audio/transcripts are temporary and never graded.
+- Each question keeps its own recording. **Gửi bài & chấm ngay** normalizes submitted recordings, runs small.en once per question, sends the transcript with its exact question and Part to Codex, and creates a per-Part summary. Completed transcripts are cached separately, so retrying interrupted feedback does not repeat STT.
 - An atomic local job lease prevents concurrent duplicate assessment of the same part. Completed results are reused. Failures require an explicit retry; missing quota never produces fabricated scores.
 - Reports show criterion bands, evidence-based errors/corrections, improvement priorities, suggested answers and transcripts where available. Bands are uncalibrated practice estimates.
 - Writing combines the two task results with Task 2 carrying twice the weight. Overall is withheld until both objective sections are complete, both Writing tasks are assessed, and all 11 Speaking samples can be assessed. Missing or inaudible recordings remain unscored.
 - Offline submission is queued on the same browser/device. It resumes when connectivity returns while the page remains open, or when the page is reopened with the local server running. This is not a background service when the app/server are closed.
+
+## Local small.en setup
+
+The current Windows installation lives under `%LOCALAPPDATA%/IELTSStudio/stt`, outside the Git checkout and OneDrive project folder. The former separate STT test server and UI have been retired; use Speaking Prepare in IELTS Studio.
+
+On another machine, install Python 3.12, then run these PowerShell commands from the repository:
+
+```powershell
+python -m venv "$env:LOCALAPPDATA/IELTSStudio/stt/venv"
+& "$env:LOCALAPPDATA/IELTSStudio/stt/venv/Scripts/python.exe" -m pip install -r scripts/stt/requirements.txt
+& "$env:LOCALAPPDATA/IELTSStudio/stt/venv/Scripts/python.exe" scripts/stt/download-model.py
+```
+
+Restart IELTS Studio after installation. `IELTS_STT_HOME` and `IELTS_STT_PYTHON` can override the defaults in ignored `.env.local`. Inference is offline and CPU-only; it does not install GPU drivers. Audio is written into a temporary local folder and removed after recognition. Assessment transcripts and reports persist only in local practice storage. The model/runtime files must never be committed.
 
 ## Optional OpenAI API mode
 
@@ -59,13 +76,13 @@ node node_modules/typescript/bin/tsc --noEmit
 node --experimental-strip-types scripts/check-assessment.mjs
 node --experimental-strip-types scripts/check-practice.mjs
 node --experimental-vm-modules scripts/check-grading-fixtures.mjs
-node scripts/check-chatgpt-flow.mjs
+node scripts/check-chatgpt-flow.mjs # local silence fixture; no inference quota
 ```
 
-Optional live ChatGPT check (one sample essay; uses signed-in plan limits, no API key):
+Optional live STT + ChatGPT check (supply a synthetic mono 16 kHz PCM WAV, under 25 seconds; uses signed-in plan limits, no API key):
 
 ```
-node scripts/check-chatgpt-flow.mjs --live
+node scripts/check-chatgpt-flow.mjs --audio=PATH_TO_SYNTHETIC_WAV
 ```
 
 Optional live API check, only after explicitly enabling API mode (may incur API charges):

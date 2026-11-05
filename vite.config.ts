@@ -1,5 +1,5 @@
 import vinext from "vinext";
-import { defineConfig, type ViteDevServer } from "vite";
+import { defineConfig, loadEnv, type ViteDevServer } from "vite";
 import hostingConfig from "./.openai/hosting.json";
 import { readExecutionProfile } from "./scripts/execution-profile.mjs";
 import { configureToolEnvironment } from "./scripts/tool-environment.mjs";
@@ -31,8 +31,9 @@ const localBindingConfig = {
   r2_buckets: [],
 };
 
-export default defineConfig(async ({ command }) => {
+export default defineConfig(async ({ command, mode }) => {
   configureToolEnvironment(process.cwd());
+  if(command === "serve")for(const [name,value] of Object.entries(loadEnv(mode,process.cwd(),["IELTS_STT_HOME","IELTS_STT_PYTHON","IELTS_CODEX_BINARY"])))process.env[name]??=value;
   const assessor = command === "serve" ? await createChatGPTBridge() : null;
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.

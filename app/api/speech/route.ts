@@ -1,0 +1,4 @@
+import {identity,json} from '../../../lib/practice-store';
+import {speechReady,localTranscription,validateWav} from '../../../lib/local-speech';
+export async function GET(req:Request){try{identity(req);return json({ready:speechReady(),model:'small.en'});}catch{return json({error:'Chỉ dùng trên máy local'},403);}}
+export async function POST(req:Request){try{identity(req);if(req.headers.get('origin')&&req.headers.get('origin')!==new URL(req.url).origin||req.headers.get('sec-fetch-site')==='cross-site')return json({error:'Yêu cầu không hợp lệ'},403);if(req.headers.get('content-type')!=='audio/wav')return json({error:'Cần bản ghi WAV'},415);const bytes=await req.arrayBuffer();validateWav(bytes,25);return json(await localTranscription(bytes));}catch(e){return json({error:e instanceof Error&&e.name!=='ZodError'?e.message:'Chưa kiểm tra được micro và STT'},400);}}
