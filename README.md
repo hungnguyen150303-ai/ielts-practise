@@ -31,7 +31,9 @@ Transcript-only assessment cannot establish full Fluency & Coherence or Pronunci
 
 ## Practice and grading
 
-- One original Academic test: 40 Listening questions, 40 Reading questions across 2,461 passage words, two Writing tasks, and 11 recorded Speaking answers across 3 Parts.
+- Three original Academic sets: Cities & Learning, Communities & Discovery, and Travel & Everyday Systems. Each has 40 Listening questions, 40 Reading questions across 2,150–2,750 passage words, two Writing tasks with its own Task 1 chart, and 11 Speaking questions across 3 Parts.
+- Select the set in the dashboard library. Drafts are saved separately by exam; marking, exports and history use the submitted exam’s own answers, chart and prompts.
+- History shows saved work and feedback without implying a complete band. Hide an unwanted attempt with its × control and use Undo to restore it. Old synthetic attempts were archived locally. Automated fixtures have separate draft storage and never appear in learner history.
 - Reading and Writing have persistent 60-minute timers. Objective answers show correct/incorrect answers on completion.
 - Default Listening uses browser speech synthesis and is shorter than an official IELTS recording. In practice mode, a matching local audio file can replace each Part. Mock mode links the four Parts and ends with two minutes of checking.
 - Speaking has separate record/playback controls per question. Part 2 provides 60 seconds of preparation and stops after 120 seconds; other answers have a 180-second cap.
@@ -76,6 +78,7 @@ node node_modules/typescript/bin/tsc --noEmit
 node --experimental-strip-types scripts/check-assessment.mjs
 node --experimental-strip-types scripts/check-practice.mjs
 node --experimental-vm-modules scripts/check-grading-fixtures.mjs
+node --experimental-vm-modules scripts/check-exams.mjs
 node scripts/check-chatgpt-flow.mjs # local silence fixture; no inference quota
 ```
 
@@ -91,4 +94,4 @@ Optional live API check, only after explicitly enabling API mode (may incur API 
 node scripts/check-grading-live.mjs
 ```
 
-Tests use sample/synthetic data and write generated results only to ignored local storage. No automated test records the user's microphone. Build the hosted instructions page using the Sites build helper / `npm run build`.
+Tests use sample/synthetic data in isolated memory or a hidden fixture namespace in ignored local storage; they never replace the learner’s current draft. No automated test records the user's microphone. Build the hosted instructions page using the Sites build helper / `npm run build`.
