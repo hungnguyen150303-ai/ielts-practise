@@ -1,0 +1,5 @@
+import assert from 'node:assert/strict';
+import {nextMockSkill,mockComplete,mockOrder,randomUnseenExam} from '../lib/mock-exam.ts';
+const complete=[];for(const skill of mockOrder){assert.equal(nextMockSkill(complete),skill);assert.equal(mockComplete(complete),false);complete.push(skill);}assert.equal(nextMockSkill(complete),null);assert.equal(mockComplete(complete),true);assert.equal(mockComplete(['listening','reading','writing']),false,'Speaking must be part of a full mock');assert.equal(nextMockSkill(['listening','writing']),'reading');
+const ids=Array.from({length:10},(_,i)=>'academic-'+String(i+1).padStart(2,'0'));const used=[];for(let i=0;i<10;i++){const next=randomUnseenExam(ids,used,()=>.41);assert.equal(next.repeating,false);assert.ok(!used.includes(next.id));used.push(next.id);}assert.equal(new Set(used).size,10);assert.equal(randomUnseenExam(ids,used,()=>0).repeating,true);assert.throws(()=>randomUnseenExam([],[]));
+console.log('Mock checks passed: all four skills in order, no early completion, ten distinct recommendations before explicit repeats.');

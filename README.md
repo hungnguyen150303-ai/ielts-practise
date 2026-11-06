@@ -31,7 +31,9 @@ Transcript-only assessment cannot establish full Fluency & Coherence or Pronunci
 
 ## Practice and grading
 
-- Three original Academic sets: Cities & Learning, Communities & Discovery, and Travel & Everyday Systems. Each has 40 Listening questions, 40 Reading questions across 2,150–2,750 passage words, two Writing tasks with its own Task 1 chart, and 11 Speaking questions across 3 Parts.
+- Ten original Academic sets covering cities, communities, travel, conservation, technology, food, sport, learning, culture and energy. Each has 40 Listening questions, 40 Reading questions across 2,150–2,750 passage words, two Writing tasks with its own Task 1 visual (bar, line, table, pie, map or process), and 11 Speaking questions across 3 Parts.
+- The full-mock button opens an exam library and confirmation before entering Listening. A fixed exam code always has fixed content. Random recommendations avoid opened/completed exams while unseen ones remain and explicitly label later selections as revision. Independent skill practice uses the same library, with skill-specific coverage and search/filter controls.
+- Full mocks run Listening → Reading → Writing → Speaking Prepare → Speaking → final submission. Objective answers are withheld until the full mock ends; the server rejects submission with fewer than four completed skills. Interrupted mock drafts remain resumable and are stored separately from independent practice.
 - Select the set in the dashboard library. Drafts are saved separately by exam; marking, exports and history use the submitted exam’s own answers, chart and prompts.
 - History shows saved work and feedback without implying a complete band. Hide an unwanted attempt with its × control and use Undo to restore it. Old synthetic attempts were archived locally. Automated fixtures have separate draft storage and never appear in learner history.
 - Reading and Writing have persistent 60-minute timers. Objective answers show correct/incorrect answers on completion.
@@ -79,6 +81,7 @@ node --experimental-strip-types scripts/check-assessment.mjs
 node --experimental-strip-types scripts/check-practice.mjs
 node --experimental-vm-modules scripts/check-grading-fixtures.mjs
 node --experimental-vm-modules scripts/check-exams.mjs
+node --experimental-strip-types scripts/check-mock.mjs
 node scripts/check-chatgpt-flow.mjs # local silence fixture; no inference quota
 ```
 
@@ -95,3 +98,7 @@ node scripts/check-grading-live.mjs
 ```
 
 Tests use sample/synthetic data in isolated memory or a hidden fixture namespace in ignored local storage; they never replace the learner’s current draft. No automated test records the user's microphone. Build the hosted instructions page using the Sites build helper / `npm run build`.
+
+## Content provenance
+
+All ten built-in exams are original, uncalibrated practice material, not copies of Cambridge books or official IELTS papers. The library links to [Cambridge English preparation](https://www.cambridgeenglish.org/exams-and-tests/ielts/preparation/), [IELTS Academic sample tasks](https://ielts.org/take-a-test/preparation-resources/sample-test-questions/academic-test), and [IDP familiarisation](https://ielts.idp.com/about/ielts-familiarisation-tests) for authentic external materials. Their test formats and task categories informed the app; their copyrighted test texts and recordings are not mirrored. New sets contain distinct passages, scripts, Writing prompts and Speaking questions; content checks detect exact repeats across the bank. Listening remains explicitly labelled shorter synthesized practice audio, not an authentic 30-minute Cambridge recording.
