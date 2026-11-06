@@ -37,7 +37,9 @@ Transcript-only assessment cannot establish full Fluency & Coherence or Pronunci
 - Select the set in the dashboard library. Drafts are saved separately by exam; marking, exports and history use the submitted exam’s own answers, chart and prompts.
 - History shows saved work and feedback without implying a complete band. Hide an unwanted attempt with its × control and use Undo to restore it. Old synthetic attempts were archived locally. Automated fixtures have separate draft storage and never appear in learner history.
 - Reading and Writing have persistent 60-minute timers. Objective answers show correct/incorrect answers on completion.
-- Default Listening uses browser speech synthesis and is shorter than an official IELTS recording. In practice mode, a matching local audio file can replace each Part. Mock mode links the four Parts and ends with two minutes of checking.
+- Listening uses a structured delivery plan: narrator instructions, separate dialogue turns and role-to-voice assignment. Labels such as Receptionist, Tutor and Student A are metadata and never spoken. All four Parts advance automatically; preview/check pauses are part of the plan, not an extra between-Part delay. Parts 1–3 have grouped preview/check periods; Part 4 has one preview and an uninterrupted talk. The final two-minute review starts only after the final spoken instruction, then advances a mock to Reading. These are explicit practice timings, not a claim that every official recording uses identical pauses.
+- The script is original and may be shorter than an authentic test. Actual voices depend on the English voices available in the browser; there is no silent substitution of a broken one-voice reading with a claim of official audio. Practice allows pause/restart, while an active mock does not offer seek/replay. Checkpoints retain the current sentence or pause across reload; recovery may repeat the interrupted sentence.
+- Revised dialogue blocks align question order with the conversation. Answer keys and question numbering stay unchanged, preserving earlier objective scores. New exports and post-test transcripts use the delivered revision. The mismatched local-audio upload was removed.
 - Speaking has separate record/playback controls per question. Part 2 provides 60 seconds of preparation and stops after 120 seconds; other answers have a 180-second cap.
 - Submission saves all originals locally and automatically assesses Writing via the signed-in ChatGPT account.
 - Speaking starts with **Prepare**: play the speaker sample, record a 5–15-second microphone sample, stop to automatically see a small.en transcript, then confirm that the sound and recognition are acceptable. The OK button opens the question list only after both checks. Preparation audio/transcripts are temporary and never graded.
@@ -82,6 +84,8 @@ node --experimental-strip-types scripts/check-practice.mjs
 node --experimental-vm-modules scripts/check-grading-fixtures.mjs
 node --experimental-vm-modules scripts/check-exams.mjs
 node --experimental-strip-types scripts/check-mock.mjs
+node --experimental-vm-modules scripts/check-listening.mjs
+node --experimental-vm-modules scripts/check-listening-player.mjs
 node scripts/check-chatgpt-flow.mjs # local silence fixture; no inference quota
 ```
 
