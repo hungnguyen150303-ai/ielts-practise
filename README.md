@@ -25,6 +25,8 @@ This repository contains application code, original practice prompts, synthetic 
 
 Writing assessment uses the existing local Codex ChatGPT sign-in. This application never reads authentication files, copies session tokens, or sends an API key in this mode. Essays are sent to OpenAI for assessment and use the account's Codex limits. Each assessment uses an ephemeral, read-only inference session with shell, apps, MCP servers, hooks and other tools disabled. The local bridge listens on a random loopback port and requires a fresh in-memory token; it is absent from production builds. Reports are stored locally. No practice content is uploaded to the hosted Site or GitHub by the app.
 
+The assessor queries Codex's available model catalog before each inference. It keeps a configured model only when listed, otherwise uses the catalog default, with a supported reasoning effort. Provider failures are classified without exposing raw payloads or blaming quota for unrelated errors. Each Writing request carries the exam, task number, full prompt, original answer, word count and Task 1 visual data. Writing is assessed before Speaking audio preparation.
+
 Speaking recordings are transcribed locally with faster-whisper `small.en` (CPU INT8, four threads). Original audio and cached transcripts stay in local storage. Only the transcript, question and Part are sent to Codex for language feedback. The app preserves the original ASR text instead of letting the assessor rewrite it. Recognizers can omit or correct words; uncertain ASR output must not be presented as a confirmed learner mistake.
 
 Transcript-only assessment cannot establish full Fluency & Coherence or Pronunciation bands. The server forces those criteria to null, including the Speaking summary, and withholds full Speaking/Overall until supported audio evidence is available. Lexical/grammar estimates, content comments, corrections and suggestions remain available. It does not pretend Codex listened to a waveform.
@@ -44,6 +46,7 @@ Transcript-only assessment cannot establish full Fluency & Coherence or Pronunci
 - Submission saves all originals locally and automatically assesses Writing via the signed-in ChatGPT account.
 - Speaking starts with **Prepare**: play the speaker sample, record a 5–15-second microphone sample, stop to automatically see a small.en transcript, then confirm that the sound and recognition are acceptable. The OK button opens the question list only after both checks. Preparation audio/transcripts are temporary and never graded.
 - Each question keeps its own recording. **Gửi bài & chấm ngay** normalizes submitted recordings, runs small.en once per question, sends the transcript with its exact question and Part to Codex, and creates a per-Part summary. Completed transcripts are cached separately, so retrying interrupted feedback does not repeat STT.
+- Grading polls local status while an inference request runs. Speaking displays the actual number of cached transcripts, current question/Part, recognition versus assessment phase and elapsed time; it does not invent within-recording percentages. A failed assessment can be retried after configuration repair without repeating completed work or transcription.
 - An atomic local job lease prevents concurrent duplicate assessment of the same part. Completed results are reused. Failures require an explicit retry; missing quota never produces fabricated scores.
 - Reports show criterion bands, evidence-based errors/corrections, improvement priorities, suggested answers and transcripts where available. Bands are uncalibrated practice estimates.
 - Writing combines the two task results with Task 2 carrying twice the weight. Overall is withheld until both objective sections are complete, both Writing tasks are assessed, and all 11 Speaking samples can be assessed. Missing or inaudible recordings remain unscored.
@@ -81,6 +84,7 @@ With the local server running:
 node node_modules/typescript/bin/tsc --noEmit
 node --experimental-strip-types scripts/check-assessment.mjs
 node --experimental-strip-types scripts/check-practice.mjs
+node scripts/check-codex-assessor.mjs
 node --experimental-vm-modules scripts/check-grading-fixtures.mjs
 node --experimental-vm-modules scripts/check-exams.mjs
 node --experimental-strip-types scripts/check-mock.mjs
