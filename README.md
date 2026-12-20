@@ -8,7 +8,7 @@ Local IELTS Academic practice with Listening, Reading, Writing and Speaking. Cli
 2. Run `npm install` in the project directory.
 3. Install Codex and sign in with your ChatGPT account. The default mode does not require an API key. Optional settings can go in ignored `.env.local`.
 4. Prepare local `small.en` once using the STT setup below (already installed on the current machine).
-5. Double-click `Start-IELTS.cmd`, or run `npm run dev`.
+5. Double-click `Start-IELTS.cmd`, or run `.\Start-IELTS.cmd` in PowerShell. The launcher finds Node.js on PATH, in standard installation folders, or in the installed Codex runtime; it does not require npm when dependencies are already installed. With Node.js/npm on PATH, `npm run dev` also works.
 6. Open [IELTS Studio on this computer](http://127.0.0.1:5173). Keep the local server running while practising and grading.
 
 The app binds to loopback. It uses a development-only local sign-in provided by the starter; no external account is required to store local practice data. The hosted Site is a launch/instructions page only. Production APIs reject practice-data access and cannot run AI grading.
