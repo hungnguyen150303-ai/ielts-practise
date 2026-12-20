@@ -29,7 +29,7 @@ The assessor queries Codex's available model catalog before each inference. It k
 
 Speaking recordings are transcribed locally with faster-whisper `small.en` (CPU INT8, four threads). Original audio and cached transcripts stay in local storage. Only the transcript, question and Part are sent to Codex for language feedback. The app preserves the original ASR text instead of letting the assessor rewrite it. Recognizers can omit or correct words; uncertain ASR output must not be presented as a confirmed learner mistake.
 
-Transcript-only assessment cannot establish full Fluency & Coherence or Pronunciation bands. The server forces those criteria to null, including the Speaking summary, and withholds full Speaking/Overall until supported audio evidence is available. Lexical/grammar estimates, content comments, corrections and suggestions remain available. It does not pretend Codex listened to a waveform.
+Speaking through small.en uses an explicit two-criterion practice score: the mean of Lexical Resource and Grammar from the holistic Speaking summary, rounded to 0.5. Fluency & Coherence and Pronunciation remain null and are excluded from the UI and calculation. The score needs all 11 questions processed, usable language in each Part and an assessable summary. Overall practice averages the four skill scores using this transcript-based Speaking estimate; it is labelled separately from official IELTS. Actual audio assessment retains its four-criterion calculation. Low-confidence STT words (below 0.65) are shown as prompts to replay the audio, not as pronunciation mistakes or a pronunciation band. Cached recognition data and completed assessments are reused for existing submissions.
 
 ## Practice and grading
 
@@ -49,7 +49,7 @@ Transcript-only assessment cannot establish full Fluency & Coherence or Pronunci
 - Grading polls local status while an inference request runs. Speaking displays the actual number of cached transcripts, current question/Part, recognition versus assessment phase and elapsed time; it does not invent within-recording percentages. A failed assessment can be retried after configuration repair without repeating completed work or transcription.
 - An atomic local job lease prevents concurrent duplicate assessment of the same part. Completed results are reused. Failures require an explicit retry; missing quota never produces fabricated scores.
 - Reports show criterion bands, evidence-based errors/corrections, improvement priorities, suggested answers and transcripts where available. Bands are uncalibrated practice estimates.
-- Writing combines the two task results with Task 2 carrying twice the weight. Overall is withheld until both objective sections are complete, both Writing tasks are assessed, and all 11 Speaking samples can be assessed. Missing or inaudible recordings remain unscored.
+- Writing combines the two task results with Task 2 carrying twice the weight. Overall practice needs both objective sections completed, both Writing tasks assessed, all 11 Speaking questions processed and usable evidence in each Part. Unassessable recordings are never given invented bands; absent Part evidence keeps Speaking and Overall blank. Transcript and audio score bases are labelled in both the UI and downloaded report.
 - Offline submission is queued on the same browser/device. It resumes when connectivity returns while the page remains open, or when the page is reopened with the local server running. This is not a background service when the app/server are closed.
 
 ## Local small.en setup
